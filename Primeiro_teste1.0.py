@@ -1,76 +1,88 @@
-"""Exemplo didatico de TimSort, inspirado na versao em C deste repositorio.
-
-Esta implementacao simplificada ordena blocos pequenos com insertion sort e
-depois intercala os blocos. O TimSort usado pelo Python tambem detecta runs
-naturais e possui otimizacoes adicionais.
-"""
-
 RUN = 32
 
 
 def _insertion_sort(values: list[int], left: int, right: int) -> None:
-    """Ordena values[left:right] com insertion sort."""
+    """Ordena o intervalo values[left:right] com insertion sort."""
     for index in range(left + 1, right):
-        value = values[index]
+        current = values[index]
         position = index - 1
 
-        while position >= left and values[position] > value:
+        while position >= left and values[position] > current:
             values[position + 1] = values[position]
             position -= 1
 
-        values[position + 1] = value
+        values[position + 1] = current
 
 
 def _merge(values: list[int], left: int, middle: int, right: int) -> None:
-    """Intercala os intervalos ordenados [left:middle] e [middle:right]."""
-    left_values = values[left:middle]
-    right_values = values[middle:right]
-    left_index = 0
-    right_index = 0
-    output_index = left
+    """Intercala dois subarrays ordenados: [left:middle] e [middle:right]."""
+    left_part = values[left:middle]
+    right_part = values[middle:right]
 
-    while left_index < len(left_values) and right_index < len(right_values):
-        if left_values[left_index] <= right_values[right_index]:
-            values[output_index] = left_values[left_index]
-            left_index += 1
+    left_idx = 0
+    right_idx = 0
+    merged_idx = left
+
+    while left_idx < len(left_part) and right_idx < len(right_part):
+        if left_part[left_idx] <= right_part[right_idx]:
+            values[merged_idx] = left_part[left_idx]
+            left_idx += 1
         else:
-            values[output_index] = right_values[right_index]
-            right_index += 1
-        output_index += 1
+            values[merged_idx] = right_part[right_idx]
+            right_idx += 1
+        merged_idx += 1
 
-    while left_index < len(left_values):
-        values[output_index] = left_values[left_index]
-        left_index += 1
-        output_index += 1
+    while left_idx < len(left_part):
+        values[merged_idx] = left_part[left_idx]
+        left_idx += 1
+        merged_idx += 1
 
-    while right_index < len(right_values):
-        values[output_index] = right_values[right_index]
-        right_index += 1
-        output_index += 1
+    while right_idx < len(right_part):
+        values[merged_idx] = right_part[right_idx]
+        right_idx += 1
+        merged_idx += 1
 
 
 def tim_sort(values: list[int]) -> list[int]:
-    """Ordena a lista no lugar e tambem a devolve."""
+    """Ordena a lista no lugar usando TimSort simplificado e a retorna."""
     size = len(values)
+    if size <= 1:
+        return values
 
     for start in range(0, size, RUN):
-        _insertion_sort(values, start, min(start + RUN, size))
+        end = min(start + RUN, size)
+        _insertion_sort(values, start, end)
 
-    current_run_size = RUN
-    while current_run_size < size:
-        for left in range(0, size, 2 * current_run_size):
-            middle = min(left + current_run_size, size)
-            right = min(left + 2 * current_run_size, size)
+    run_size = RUN
+    while run_size < size:
+        for left in range(0, size, 2 * run_size):
+            middle = min(left + run_size, size)
+            right = min(left + 2 * run_size, size)
+
             if middle < right:
                 _merge(values, left, middle, right)
 
-        current_run_size *= 2
+        run_size *= 2
 
     return values
 
 
-if __name__ == "__main__":
-    numbers = [-2, 7, 15, -14, 0, 15, 0, 7, -7, -4, -13, 5, 8, -14, 12]
+def ler_numeros() -> list[int]:
+    """Lê números inteiros digitados pelo usuário separados por espaço ou vírgula."""
+    while True:
+        entrada = input("Digite os números separados por espaço ou vírgula: ").strip()
+        if not entrada:
+            print("Lista vazia. Digite ao menos um número inteiro.")
+            continue
 
+        partes = entrada.replace(",", " ").split()
+        try:
+            return [int(item) for item in partes]
+        except ValueError:
+            print("Entrada inválida. Use apenas números inteiros (ex.: 10 -3 7 0 2).")
+
+
+if __name__ == "__main__":
+    numbers = ler_numeros()
     print("Lista original:", numbers)
-    print("Lista ordenada:", tim_sort(numbers))
+    print("Lista ordenada:", tim_sort(numbers.copy()))
