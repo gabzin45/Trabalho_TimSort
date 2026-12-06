@@ -1,3 +1,7 @@
+import tkinter as tk
+from time import perf_counter
+
+
 RUN = 32
 
 
@@ -67,22 +71,304 @@ def tim_sort(values: list[int]) -> list[int]:
     return values
 
 
-def ler_numeros() -> list[int]:
-    """Lê números inteiros digitados pelo usuário separados por espaço ou vírgula."""
-    while True:
-        entrada = input("Digite os números separados por espaço ou vírgula: ").strip()
-        if not entrada:
-            print("Lista vazia. Digite ao menos um número inteiro.")
-            continue
+def iniciar_interface() -> None:
+    cores = {
+        "fundo": "#0b1120",
+        "painel": "#151f32",
+        "campo": "#0f172a",
+        "borda": "#26354d",
+        "destaque": "#2dd4bf",
+        "destaque_hover": "#14b8a6",
+        "texto": "#f1f5f9",
+        "texto_sutil": "#9aa9bd",
+        "erro": "#fda4af",
+    }
 
-        partes = entrada.replace(",", " ").split()
+    janela = tk.Tk()
+    janela.title("TimSort Lab | Ordenação interativa")
+    janela.geometry("860x760")
+    janela.minsize(700, 700)
+    janela.configure(bg=cores["fundo"])
+
+    def criar_texto(pai, texto, tamanho, cor, peso="normal"):
+        return tk.Label(
+            pai,
+            text=texto,
+            font=("Segoe UI", tamanho, peso),
+            fg=cor,
+            bg=pai.cget("bg"),
+            anchor="w",
+        )
+
+    def criar_painel(pai):
+        return tk.Frame(
+            pai,
+            bg=cores["painel"],
+            highlightbackground=cores["borda"],
+            highlightthickness=1,
+        )
+
+    def definir_saida(texto):
+        area_resultado.configure(state="normal")
+        area_resultado.delete("1.0", "end")
+        area_resultado.insert("1.0", texto)
+        area_resultado.configure(state="disabled")
+
+    def ordenar():
+        entrada = campo_numeros.get("1.0", "end").strip()
+        if not entrada:
+            mensagem.set("Digite ao menos um número inteiro.")
+            mensagem_label.configure(fg=cores["erro"])
+            return
+
         try:
-            return [int(item) for item in partes]
+            numeros = [int(item) for item in entrada.replace(",", " ").split()]
         except ValueError:
-            print("Entrada inválida. Use apenas números inteiros (ex.: 10 -3 7 0 2).")
+            mensagem.set("Entrada inválida. Use apenas números inteiros.")
+            mensagem_label.configure(fg=cores["erro"])
+            return
+
+        if not numeros:
+            mensagem.set("Digite ao menos um número inteiro.")
+            mensagem_label.configure(fg=cores["erro"])
+            return
+
+        lista_ordenacao = numeros.copy()
+        inicio = perf_counter()
+        ordenados = tim_sort(lista_ordenacao)
+        duracao = (perf_counter() - inicio) * 1000
+
+        definir_saida(", ".join(str(numero) for numero in ordenados))
+        total.set(str(len(numeros)))
+        tempo.set(f"{duracao:.3f} ms")
+        mensagem.set("Ordenação concluída com sucesso.")
+        mensagem_label.configure(fg=cores["destaque"])
+
+    def usar_exemplo():
+        campo_numeros.delete("1.0", "end")
+        campo_numeros.insert("1.0", "42, 7, 19, -3, 7, 0, 25, 11")
+        campo_numeros.focus_set()
+
+    def limpar():
+        campo_numeros.delete("1.0", "end")
+        definir_saida("O resultado da ordenação aparecerá aqui.")
+        total.set("-")
+        tempo.set("-")
+        mensagem.set("Separe os números por vírgula ou espaço.")
+        mensagem_label.configure(fg=cores["texto_sutil"])
+        campo_numeros.focus_set()
+
+    cabecalho = tk.Frame(janela, bg=cores["painel"])
+    cabecalho.pack(fill="x")
+    cabecalho_interno = tk.Frame(cabecalho, bg=cores["painel"])
+    cabecalho_interno.pack(fill="x", padx=42, pady=28)
+
+    criar_texto(
+        cabecalho_interno,
+        "TIMSORT  /  LABORATÓRIO DE ORDENAÇÃO",
+        10,
+        cores["destaque"],
+        "bold",
+    ).pack(anchor="w")
+    criar_texto(
+        cabecalho_interno,
+        "Ordene números. Entenda o algoritmo.",
+        24,
+        cores["texto"],
+        "bold",
+    ).pack(anchor="w", pady=(8, 4))
+    criar_texto(
+        cabecalho_interno,
+        "Uma demonstração visual e simples do TimSort em Python.",
+        11,
+        cores["texto_sutil"],
+    ).pack(anchor="w")
+
+    conteudo = tk.Frame(janela, bg=cores["fundo"])
+    conteudo.pack(fill="both", expand=True, padx=42, pady=26)
+
+    painel_entrada = criar_painel(conteudo)
+    painel_entrada.pack(fill="x")
+    entrada_interna = tk.Frame(painel_entrada, bg=cores["painel"])
+    entrada_interna.pack(fill="x", padx=22, pady=20)
+
+    criar_texto(
+        entrada_interna, "01  /  SEUS NÚMEROS", 10, cores["destaque"], "bold"
+    ).pack(anchor="w")
+    criar_texto(
+        entrada_interna,
+        "Digite inteiros separados por vírgula ou espaço",
+        12,
+        cores["texto"],
+        "bold",
+    ).pack(anchor="w", pady=(12, 8))
+
+    campo_numeros = tk.Text(
+        entrada_interna,
+        height=3,
+        wrap="word",
+        font=("Consolas", 12),
+        bg=cores["campo"],
+        fg=cores["texto"],
+        insertbackground=cores["destaque"],
+        relief="flat",
+        highlightthickness=1,
+        highlightbackground=cores["borda"],
+        highlightcolor=cores["destaque"],
+        padx=10,
+        pady=9,
+    )
+    campo_numeros.pack(fill="x")
+
+    botoes = tk.Frame(entrada_interna, bg=cores["painel"])
+    botoes.pack(fill="x", pady=(14, 4))
+    tk.Button(
+        botoes,
+        text="Ordenar números",
+        command=ordenar,
+        font=("Segoe UI", 10, "bold"),
+        bg=cores["destaque"],
+        fg=cores["fundo"],
+        activebackground=cores["destaque_hover"],
+        activeforeground=cores["fundo"],
+        relief="flat",
+        cursor="hand2",
+        padx=18,
+        pady=9,
+    ).pack(side="left")
+    tk.Button(
+        botoes,
+        text="Usar exemplo",
+        command=usar_exemplo,
+        font=("Segoe UI", 10),
+        bg=cores["campo"],
+        fg=cores["texto"],
+        activebackground=cores["borda"],
+        activeforeground=cores["texto"],
+        relief="flat",
+        cursor="hand2",
+        padx=14,
+        pady=9,
+    ).pack(side="left", padx=(10, 0))
+    tk.Button(
+        botoes,
+        text="Limpar",
+        command=limpar,
+        font=("Segoe UI", 10),
+        bg=cores["painel"],
+        fg=cores["texto_sutil"],
+        activebackground=cores["borda"],
+        activeforeground=cores["texto"],
+        relief="flat",
+        cursor="hand2",
+        padx=12,
+        pady=9,
+    ).pack(side="right")
+
+    mensagem = tk.StringVar(value="Separe os números por vírgula ou espaço.")
+    mensagem_label = tk.Label(
+        entrada_interna,
+        textvariable=mensagem,
+        font=("Segoe UI", 9),
+        fg=cores["texto_sutil"],
+        bg=cores["painel"],
+        anchor="w",
+    )
+    mensagem_label.pack(fill="x", pady=(8, 0))
+
+    painel_resultado = criar_painel(conteudo)
+    painel_resultado.pack(fill="both", expand=True, pady=(18, 0))
+    resultado_interno = tk.Frame(painel_resultado, bg=cores["painel"])
+    resultado_interno.pack(fill="both", expand=True, padx=22, pady=20)
+
+    criar_texto(
+        resultado_interno, "02  /  RESULTADO", 10, cores["destaque"], "bold"
+    ).pack(anchor="w")
+    criar_texto(
+        resultado_interno,
+        "Lista em ordem crescente",
+        12,
+        cores["texto"],
+        "bold",
+    ).pack(anchor="w", pady=(12, 8))
+
+    area_resultado_frame = tk.Frame(resultado_interno, bg=cores["campo"])
+    area_resultado_frame.pack(fill="both", expand=True)
+    area_resultado = tk.Text(
+        area_resultado_frame,
+        height=5,
+        wrap="word",
+        font=("Consolas", 12),
+        bg=cores["campo"],
+        fg=cores["texto"],
+        insertbackground=cores["destaque"],
+        relief="flat",
+        padx=12,
+        pady=12,
+        state="disabled",
+    )
+    barra_resultado = tk.Scrollbar(
+        area_resultado_frame,
+        command=area_resultado.yview,
+        bg=cores["painel"],
+        troughcolor=cores["campo"],
+        relief="flat",
+        activebackground=cores["destaque"],
+    )
+    area_resultado.configure(yscrollcommand=barra_resultado.set)
+    area_resultado.pack(side="left", fill="both", expand=True)
+    barra_resultado.pack(side="right", fill="y")
+    definir_saida("O resultado da ordenação aparecerá aqui.")
+
+    estatisticas = tk.Frame(resultado_interno, bg=cores["painel"])
+    estatisticas.pack(fill="x", pady=(14, 0))
+    estatisticas.columnconfigure(0, weight=1)
+    estatisticas.columnconfigure(1, weight=1)
+    total = tk.StringVar(value="-")
+    tempo = tk.StringVar(value="-")
+
+    for coluna, titulo, valor in (
+        (0, "NÚMEROS PROCESSADOS", total),
+        (1, "TEMPO DE ORDENAÇÃO", tempo),
+    ):
+        cartao = tk.Frame(
+            estatisticas,
+            bg=cores["campo"],
+            highlightbackground=cores["borda"],
+            highlightthickness=1,
+        )
+        cartao.grid(
+            row=0,
+            column=coluna,
+            sticky="ew",
+            padx=(0, 8) if coluna == 0 else (8, 0),
+        )
+        tk.Label(
+            cartao,
+            text=titulo,
+            font=("Segoe UI", 8, "bold"),
+            fg=cores["texto_sutil"],
+            bg=cores["campo"],
+        ).pack(anchor="w", padx=12, pady=(10, 2))
+        tk.Label(
+            cartao,
+            textvariable=valor,
+            font=("Segoe UI", 15, "bold"),
+            fg=cores["texto"],
+            bg=cores["campo"],
+        ).pack(anchor="w", padx=12, pady=(0, 10))
+
+    criar_texto(
+        conteudo,
+        "Versão didática: insertion sort em blocos pequenos + intercalação.",
+        9,
+        cores["texto_sutil"],
+    ).pack(anchor="w", pady=(14, 0))
+
+    janela.bind("<Control-Return>", lambda evento: ordenar())
+    campo_numeros.focus_set()
+    janela.mainloop()
 
 
 if __name__ == "__main__":
-    numbers = ler_numeros()
-    print("Lista original:", numbers)
-    print("Lista ordenada:", tim_sort(numbers.copy()))
+    iniciar_interface()
