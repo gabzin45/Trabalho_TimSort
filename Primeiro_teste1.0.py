@@ -2,9 +2,14 @@ import tkinter as tk
 from time import perf_counter
 
 
-RUN = 32
+# ==========================================================
+# ALGORITMO TIM SORT
+# ==========================================================
+
+RUN = 4
 
 
+# ---------------- TIM SORT: INSERTION SORT ----------------
 def _insertion_sort(values: list[int], left: int, right: int) -> None:
     """Ordena o intervalo values[left:right] com insertion sort."""
     for index in range(left + 1, right):
@@ -18,6 +23,7 @@ def _insertion_sort(values: list[int], left: int, right: int) -> None:
         values[position + 1] = current
 
 
+# ---------------- TIM SORT: INTERCALACAO ------------------
 def _merge(values: list[int], left: int, middle: int, right: int) -> None:
     """Intercala dois subarrays ordenados: [left:middle] e [middle:right]."""
     left_part = values[left:middle]
@@ -47,6 +53,7 @@ def _merge(values: list[int], left: int, middle: int, right: int) -> None:
         merged_idx += 1
 
 
+# ---------------- TIM SORT: CONTROLE PRINCIPAL -----------
 def tim_sort(values: list[int]) -> list[int]:
     """Ordena a lista no lugar usando TimSort simplificado e a retorna."""
     size = len(values)
@@ -71,6 +78,10 @@ def tim_sort(values: list[int]) -> list[int]:
     return values
 
 
+# ==========================================================
+# INTERFACE GRAFICA (TKINTER)
+# ==========================================================
+
 def iniciar_interface() -> None:
     cores = {
         "fundo": "#0b1120",
@@ -84,12 +95,14 @@ def iniciar_interface() -> None:
         "erro": "#fda4af",
     }
 
+    # ----------------- CONFIGURACAO DA JANELA -----------------
     janela = tk.Tk()
     janela.title("TimSort Lab | Ordenação interativa")
     janela.geometry("860x760")
     janela.minsize(700, 700)
     janela.configure(bg=cores["fundo"])
 
+    # ----------------- COMPONENTES AUXILIARES -----------------
     def criar_texto(pai, texto, tamanho, cor, peso="normal"):
         return tk.Label(
             pai,
@@ -114,7 +127,9 @@ def iniciar_interface() -> None:
         area_resultado.insert("1.0", texto)
         area_resultado.configure(state="disabled")
 
+    # ----------------- ACAO: ORDENAR NUMEROS ------------------
     def ordenar():
+        # Interface gráfica: leitura e validação da entrada.
         entrada = campo_numeros.get("1.0", "end").strip()
         if not entrada:
             mensagem.set("Digite ao menos um número inteiro.")
@@ -133,17 +148,20 @@ def iniciar_interface() -> None:
             mensagem_label.configure(fg=cores["erro"])
             return
 
+        # Integração com o Tim Sort: copia os dados, executa e mede o tempo.
         lista_ordenacao = numeros.copy()
         inicio = perf_counter()
         ordenados = tim_sort(lista_ordenacao)
         duracao = (perf_counter() - inicio) * 1000
 
+        # Interface gráfica: atualização dos resultados.
         definir_saida(", ".join(str(numero) for numero in ordenados))
         total.set(str(len(numeros)))
         tempo.set(f"{duracao:.3f} ms")
         mensagem.set("Ordenação concluída com sucesso.")
         mensagem_label.configure(fg=cores["destaque"])
 
+    # ----------------- ACOES DOS BOTOES AUXILIARES ------------
     def usar_exemplo():
         campo_numeros.delete("1.0", "end")
         campo_numeros.insert("1.0", "42, 7, 19, -3, 7, 0, 25, 11")
@@ -158,6 +176,7 @@ def iniciar_interface() -> None:
         mensagem_label.configure(fg=cores["texto_sutil"])
         campo_numeros.focus_set()
 
+    # ----------------- CONSTRUCAO: CABECALHO -------------------
     cabecalho = tk.Frame(janela, bg=cores["painel"])
     cabecalho.pack(fill="x")
     cabecalho_interno = tk.Frame(cabecalho, bg=cores["painel"])
@@ -184,6 +203,7 @@ def iniciar_interface() -> None:
         cores["texto_sutil"],
     ).pack(anchor="w")
 
+    # ----------------- CONSTRUCAO: AREA DE ENTRADA ------------
     conteudo = tk.Frame(janela, bg=cores["fundo"])
     conteudo.pack(fill="both", expand=True, padx=42, pady=26)
 
@@ -276,6 +296,7 @@ def iniciar_interface() -> None:
     )
     mensagem_label.pack(fill="x", pady=(8, 0))
 
+    # ----------------- CONSTRUCAO: AREA DE RESULTADO ----------
     painel_resultado = criar_painel(conteudo)
     painel_resultado.pack(fill="both", expand=True, pady=(18, 0))
     resultado_interno = tk.Frame(painel_resultado, bg=cores["painel"])
@@ -358,6 +379,7 @@ def iniciar_interface() -> None:
             bg=cores["campo"],
         ).pack(anchor="w", padx=12, pady=(0, 10))
 
+    # ----------------- CONSTRUCAO: RODAPE E EVENTOS ----------
     criar_texto(
         conteudo,
         "Versão didática: insertion sort em blocos pequenos + intercalação.",
@@ -370,5 +392,8 @@ def iniciar_interface() -> None:
     janela.mainloop()
 
 
+# ==========================================================
+# EXECUCAO PRINCIPAL
+# ==========================================================
 if __name__ == "__main__":
     iniciar_interface()
